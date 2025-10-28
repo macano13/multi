@@ -1,0 +1,27 @@
+1
+00:00:01,000 --> 00:00:04,000
+Welcome to the Universal Subtitle Translator
+
+2
+00:00:04,500 --> 00:00:08,000
+This is a demonstration of our subtitle translation tool
+
+3
+00:00:08,500 --> 00:00:12,000
+You can upload any subtitle file in SRT, VTT, ASS, or SSA format
+
+4
+00:00:12,500 --> 00:00:16,000
+The tool supports over 100 languages from Google Translate
+
+5
+00:00:16,500 --> 00:00:20,000
+Simply select your target languages and start translating
+
+6
+00:00:20,500 --> 00:00:24,000
+All translated files will be packaged in a ZIP archive
+
+7
+00:00:24,500 --> 00:00:28,000
+Thank you for using our subtitle translation service

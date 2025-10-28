@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Subtitle Translator</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" rel="noreferrer"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        
+        .upload-zone {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            background: linear-gradient(135deg, #667eea08 0%, #764ba208 100%);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .upload-zone:hover {
+            border-color: #764ba2;
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            transform: translateY(-2px);
+        }
+        
+        .upload-zone.dragover {
+            border-color: #764ba2;
+            background: linear-gradient(135deg, #667eea20 0%, #764ba220 100%);
+        }
+        
+        .language-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 10px;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            background: #f8f9fa;
+        }
+        
+        .language-item {
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 14px;
+            background: white;
+        }
+        
+        .language-item:hover {
+            border-color: #667eea;
+            background: #667eea10;
+        }
+        
+        .language-item.selected {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+        
+        .progress-container {
+            display: none;
+        }
+        
+        .progress-bar {
+            height: 30px;
+            border-radius: 15px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+        
+        .btn-primary-custom {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 30px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .success-animation {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .checkmark {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #4caf50;
+            margin: 0 auto 20px;
+            animation: scaleIn 0.5s ease;
+        }
+        
+        @keyframes scaleIn {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .file-info {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #667eea;
+        }
+        
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        #google_translate_element {
+            display: none;
+        }
+        
+        .hidden-content {
+            position: absolute;
+            top: -9999px;
+            left: -9999px;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+        }
+        
+        .stats-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .btn-group-custom {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        
+        .btn-outline-custom {
+            border: 2px solid #667eea;
+            color: #667eea;
+            background: transparent;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-outline-custom:hover {
+            background: #667eea;
+            color: white;
+        }
+    </style>
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
+</head>
+<body>
+    <div class="container py-5">
+        <div class="main-container p-4">
+            <div class="text-center mb-4">
+                <h1 class="display-4 fw-bold text-primary">
+                    🌐 Universal Subtitle Translator
+                </h1>
+                <p class="lead text-muted">Upload a subtitle file and translate it to multiple languages instantly</p>
+            </div>
+            
+            <!-- Upload Section -->
+            <div class="row justify-content-center mb-4">
+                <div class="col-md-8">
+                    <div class="upload-zone" id="uploadZone">
+                        <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
+                        <h4>Drop your subtitle file here</h4>
+                        <p class="text-muted">or click to browse</p>
+                        <input type="file" id="fileInput" accept=".srt,.vtt,.ass,.ssa" style="display: none;">
+                        <small class="text-muted">Supported formats: SRT, VTT, ASS, SSA</small>
+                    </div>
+                    
+                    <div id="fileInfo" class="file-info" style="display: none;">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>File:</strong> <span id="fileName"></span><br>
+                                <strong>Size:</strong> <span id="fileSize"></span><br>
+                                <strong>Subtitles:</strong> <span id="subtitleCount"></span>
+                            </div>
+                            <button class="btn btn-sm btn-outline-danger" id="removeFile">
+                                <i class="fas fa-times"></i> Remove
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Language Selection -->
+            <div id="languageSection" style="display: none;">
+                <div class="text-center mb-3">
+                    <h4>Select Target Languages</h4>
+                    <p class="text-muted">Choose languages you want to translate to</p>
+                </div>
+                
+                <div class="btn-group-custom mb-3">
+                    <button class="btn btn-outline-custom" id="selectAllLang">Select All</button>
+                    <button class="btn btn-outline-custom" id="selectPopularLang">Popular Only</button>
+                    <button class="btn btn-outline-custom" id="deselectAllLang">Deselect All</button>
+                </div>
+                
+                <div class="language-grid" id="languageGrid">
+                    <!-- Languages will be populated here -->
+                </div>
+                
+                <div class="text-center mt-3">
+                    <span class="badge bg-primary" id="selectedCount">0 languages selected</span>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div id="actionSection" style="display: none;">
+                <div class="text-center">
+                    <button class="btn btn-primary-custom btn-lg" id="translateBtn">
+                        <i class="fas fa-language"></i> Start Translation
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Progress Section -->
+            <div class="progress-container" id="progressSection">
+                <h5 class="text-center mb-3">Translating...</h5>
+                <div class="progress mb-3">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated" id="progressBar" style="width: 0%">
+                        0%
+                    </div>
+                </div>
+                <div class="text-center">
+                    <span id="currentLanguage">Preparing...</span>
+                </div>
+            </div>
+            
+            <!-- Loader -->
+            <div class="loader" id="loader">
+                <div class="spinner"></div>
+                <p class="mt-3">Processing translations...</p>
+            </div>
+            
+            <!-- Success Section -->
+            <div class="success-animation" id="successSection">
+                <div class="checkmark d-flex align-items-center justify-content-center">
+                    <i class="fas fa-check text-white fa-3x"></i>
+                </div>
+                <h4 class="text-success">Translation Complete!</h4>
+                <p class="text-muted">Your subtitle has been translated to <span id="completedCount">0</span> languages</p>
+                <button class="btn btn-primary-custom" id="downloadBtn">
+                    <i class="fas fa-download"></i> Download All Translations
+                </button>
+            </div>
+            
+            <!-- Stats Section -->
+            <div id="statsSection" style="display: none;">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="stats-card">
+                            <h5 class="text-primary" id="totalSubtitles">0</h5>
+                            <small class="text-muted">Total Subtitles</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stats-card">
+                            <h5 class="text-success" id="translatedLangs">0</h5>
+                            <small class="text-muted">Languages Translated</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stats-card">
+                            <h5 class="text-info" id="totalFiles">0</h5>
+                            <small class="text-muted">Files Generated</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Hidden content for Google Translate -->
+    <div id="google_translate_element"></div>
+    <div id="hiddenContent" class="hidden-content">
+        <div id="textToTranslate"></div>
+    </div>
+    
+    <!-- Hidden form for download -->
+    <form id="downloadForm" method="post" action="downloadall.php" target="_blank" style="display: none;">
+        <input type="hidden" name="folder" id="downloadFolder" />
+        <input type="hidden" name="data" id="downloadData" />
+    </form>
+    
+    <script src="https://kit.fontawesome.com/your-kit-code.js" crossorigin="anonymous"></script>
+    <script>
+        // Global variables
+        let uploadedFile = null;
+        let subtitleData = [];
+        let selectedLanguages = new Set();
+        let translatedFiles = [];
+        let currentFolder = '';
+        
+        // Google Translate supported languages (free version)
+        const languages = [
+            { code: 'af', name: 'Afrikaans', popular: false },
+            { code: 'sq', name: 'Albanian', popular: false },
+            { code: 'am', name: 'Amharic', popular: false },
+            { code: 'ar', name: 'Arabic', popular: true },
+            { code: 'hy', name: 'Armenian', popular: false },
+            { code: 'az', name: 'Azerbaijani', popular: false },
+            { code: 'eu', name: 'Basque', popular: false },
+            { code: 'be', name: 'Belarusian', popular: false },
+            { code: 'bn', name: 'Bengali', popular: true },
+            { code: 'bs', name: 'Bosnian', popular: false },
+            { code: 'bg', name: 'Bulgarian', popular: false },
+            { code: 'ca', name: 'Catalan', popular: false },
+            { code: 'ceb', name: 'Cebuano', popular: false },
+            { code: 'zh-CN', name: 'Chinese (Simplified)', popular: true },
+            { code: 'zh-TW', name: 'Chinese (Traditional)', popular: true },
+            { code: 'co', name: 'Corsican', popular: false },
+            { code: 'hr', name: 'Croatian', popular: false },
+            { code: 'cs', name: 'Czech', popular: false },
+            { code: 'da', name: 'Danish', popular: true },
+            { code: 'nl', name: 'Dutch', popular: true },
+            { code: 'en', name: 'English', popular: true },
+            { code: 'eo', name: 'Esperanto', popular: false },
+            { code: 'et', name: 'Estonian', popular: false },
+            { code: 'fi', name: 'Finnish', popular: true },
+            { code: 'fr', name: 'French', popular: true },
+            { code: 'fy', name: 'Frisian', popular: false },
+            { code: 'gl', name: 'Galician', popular: false },
+            { code: 'ka', name: 'Georgian', popular: false },
+            { code: 'de', name: 'German', popular: true },
+            { code: 'el', name: 'Greek', popular: true },
+            { code: 'gu', name: 'Gujarati', popular: false },
+            { code: 'ht', name: 'Haitian Creole', popular: false },
+            { code: 'ha', name: 'Hausa', popular: false },
+            { code: 'haw', name: 'Hawaiian', popular: false },
+            { code: 'he', name: 'Hebrew', popular: true },
+            { code: 'hi', name: 'Hindi', popular: true },
+            { code: 'hmn', name: 'Hmong', popular: false },
+            { code: 'hu', name: 'Hungarian', popular: false },
+            { code: 'is', name: 'Icelandic', popular: false },
+            { code: 'ig', name: 'Igbo', popular: false },
+            { code: 'id', name: 'Indonesian', popular: true },
+            { code: 'ga', name: 'Irish', popular: false },
+            { code: 'it', name: 'Italian', popular: true },
+            { code: 'ja', name: 'Japanese', popular: true },
+            { code: 'jw', name: 'Javanese', popular: false },
+            { code: 'kn', name: 'Kannada', popular: false },
+            { code: 'kk', name: 'Kazakh', popular: false },
+            { code: 'km', name: 'Khmer', popular: false },
+            { code: 'ko', name: 'Korean', popular: true },
+            { code: 'ku', name: 'Kurdish', popular: false },
+            { code: 'ky', name: 'Kyrgyz', popular: false },
+            { code: 'lo', name: 'Lao', popular: false },
+            { code: 'la', name: 'Latin', popular: false },
+            { code: 'lv', name: 'Latvian', popular: false },
+            { code: 'lt', name: 'Lithuanian', popular: false },
+            { code: 'lb', name: 'Luxembourgish', popular: false },
+            { code: 'mk', name: 'Macedonian', popular: false },
+            { code: 'mg', name: 'Malagasy', popular: false },
+            { code: 'ms', name: 'Malay', popular: true },
+            { code: 'ml', name: 'Malayalam', popular: false },
+            { code: 'mt', name: 'Maltese', popular: false },
+            { code: 'mi', name: 'Maori', popular: false },
+            { code: 'mr', name: 'Marathi', popular: false },
+            { code: 'mn', name: 'Mongolian', popular: false },
+            { code: 'my', name: 'Myanmar (Burmese)', popular: false },
+            { code: 'ne', name: 'Nepali', popular: false },
+            { code: 'no', name: 'Norwegian', popular: true },
+            { code: 'ps', name: 'Pashto', popular: false },
+            { code: 'fa', name: 'Persian', popular: true },
+            { code: 'pl', name: 'Polish', popular: true },
+            { code: 'pt', name: 'Portuguese', popular: true },
+            { code: 'pa', name: 'Punjabi', popular: false },
+            { code: 'ro', name: 'Romanian', popular: false },
+            { code: 'ru', name: 'Russian', popular: true },
+            { code: 'sm', name: 'Samoan', popular: false },
+            { code: 'gd', name: 'Scots Gaelic', popular: false },
+            { code: 'sr', name: 'Serbian', popular: false },
+            { code: 'st', name: 'Sesotho', popular: false },
+            { code: 'sn', name: 'Shona', popular: false },
+            { code: 'sd', name: 'Sindhi', popular: false },
+            { code: 'si', name: 'Sinhala', popular: false },
+            { code: 'sk', name: 'Slovak', popular: false },
+            { code: 'sl', name: 'Slovenian', popular: false },
+            { code: 'so', name: 'Somali', popular: false },
+            { code: 'es', name: 'Spanish', popular: true },
+            { code: 'su', name: 'Sundanese', popular: false },
+            { code: 'sw', name: 'Swahili', popular: false },
+            { code: 'sv', name: 'Swedish', popular: true },
+            { code: 'tl', name: 'Tagalog', popular: false },
+            { code: 'tg', name: 'Tajik', popular: false },
+            { code: 'ta', name: 'Tamil', popular: false },
+            { code: 'tt', name: 'Tatar', popular: false },
+            { code: 'te', name: 'Telugu', popular: false },
+            { code: 'th', name: 'Thai', popular: true },
+            { code: 'tr', name: 'Turkish', popular: true },
+            { code: 'uk', name: 'Ukrainian', popular: false },
+            { code: 'ur', name: 'Urdu', popular: false },
+            { code: 'ug', name: 'Uyghur', popular: false },
+            { code: 'uz', name: 'Uzbek', popular: false },
+            { code: 'vi', name: 'Vietnamese', popular: true },
+            { code: 'cy', name: 'Welsh', popular: false },
+            { code: 'xh', name: 'Xhosa', popular: false },
+            { code: 'yi', name: 'Yiddish', popular: false },
+            { code: 'yo', name: 'Yoruba', popular: false },
+            { code: 'zu', name: 'Zulu', popular: false }
+        ];
+        
+        // Initialize Google Translate
+        function googleTranslateElementInit() {
+            new google.translate.TranslateElement({
+                pageLanguage: 'en',
+                includedLanguages: 'af,sq,am,ar,hy,az,eu,be,bn,bs,bg,ca,ceb,zh-CN,zh-TW,co,hr,cs,da,nl,en,eo,et,fi,fr,fy,gl,ka,de,el,gu,ht,ha,haw,he,hi,hmn,hu,is,ig,id,ga,it,ja,jw,kn,kk,km,ko,ku,ky,lo,la,lv,lt,lb,mk,mg,ms,ml,mt,mi,mr,mn,my,ne,no,ps,fa,pl,pt,pa,ro,ru,sm,gd,sr,st,sn,sd,si,sk,sl,so,es,su,sw,sv,tl,tg,ta,tt,te,th,tr,uk,ur,ug,uz,vi,cy,xh,yi,yo,zu'
+            }, 'google_translate_element');
+        }
+        
+        $(document).ready(function() {
+            // Initialize language grid
+            initializeLanguageGrid();
+            
+            // Upload zone events
+            $('#uploadZone').on('click', function() {
+                $('#fileInput').click();
+            });
+            
+            $('#uploadZone').on('dragover', function(e) {
+                e.preventDefault();
+                $(this).addClass('dragover');
+            });
+            
+            $('#uploadZone').on('dragleave', function(e) {
+                e.preventDefault();
+                $(this).removeClass('dragover');
+            });
+            
+            $('#uploadZone').on('drop', function(e) {
+                e.preventDefault();
+                $(this).removeClass('dragover');
+                const files = e.originalEvent.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFileUpload(files[0]);
+                }
+            });
+            
+            $('#fileInput').on('change', function(e) {
+                if (e.target.files.length > 0) {
+                    handleFileUpload(e.target.files[0]);
+                }
+            });
+            
+            // Remove file button
+            $('#removeFile').on('click', function() {
+                resetUpload();
+            });
+            
+            // Language selection buttons
+            $('#selectAllLang').on('click', function() {
+                $('.language-item').addClass('selected');
+                selectedLanguages = new Set(languages.map(lang => lang.code));
+                updateSelectedCount();
+            });
+            
+            $('#selectPopularLang').on('click', function() {
+                $('.language-item').removeClass('selected');
+                selectedLanguages.clear();
+                languages.forEach(lang => {
+                    if (lang.popular) {
+                        selectedLanguages.add(lang.code);
+                        $(`.language-item[data-code="${lang.code}"]`).addClass('selected');
+                    }
+                });
+                updateSelectedCount();
+            });
+            
+            $('#deselectAllLang').on('click', function() {
+                $('.language-item').removeClass('selected');
+                selectedLanguages.clear();
+                updateSelectedCount();
+            });
+            
+            // Translate button
+            $('#translateBtn').on('click', function() {
+                if (selectedLanguages.size === 0) {
+                    alert('Please select at least one language to translate to.');
+                    return;
+                }
+                startTranslation();
+            });
+            
+            // Download button
+            $('#downloadBtn').on('click', function() {
+                downloadTranslations();
+            });
+        });
+        
+        function initializeLanguageGrid() {
+            const grid = $('#languageGrid');
+            languages.forEach(lang => {
+                const item = $(`
+                    <div class="language-item" data-code="${lang.code}" data-popular="${lang.popular}">
+                        ${lang.name}
+                    </div>
+                `);
+                
+                item.on('click', function() {
+                    $(this).toggleClass('selected');
+                    if ($(this).hasClass('selected')) {
+                        selectedLanguages.add(lang.code);
+                    } else {
+                        selectedLanguages.delete(lang.code);
+                    }
+                    updateSelectedCount();
+                });
+                
+                grid.append(item);
+            });
+        }
+        
+        function updateSelectedCount() {
+            $('#selectedCount').text(`${selectedLanguages.size} languages selected`);
+            
+            if (selectedLanguages.size > 0) {
+                $('#actionSection').show();
+            } else {
+                $('#actionSection').hide();
+            }
+        }
+        
+        function handleFileUpload(file) {
+            uploadedFile = file;
+            
+            // Validate file type
+            const validTypes = ['srt', 'vtt', 'ass', 'ssa'];
+            const fileExtension = file.name.split('.').pop().toLowerCase();
+            
+            if (!validTypes.includes(fileExtension)) {
+                alert('Invalid file type. Please upload a subtitle file (.srt, .vtt, .ass, .ssa).');
+                return;
+            }
+            
+            // Display file info
+            $('#fileName').text(file.name);
+            $('#fileSize').text(formatFileSize(file.size));
+            $('#fileInfo').show();
+            
+            // Parse subtitle file
+            parseSubtitleFile(file);
+        }
+        
+        function parseSubtitleFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const content = e.target.result;
+                
+                // Simple SRT parser (can be enhanced)
+                const lines = content.split('\n');
+                let subtitles = [];
+                let currentSubtitle = {};
+                
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i].trim();
+                    
+                    if (line === '') {
+                        if (currentSubtitle.text && currentSubtitle.start && currentSubtitle.end) {
+                            subtitles.push({
+                                id: currentSubtitle.id,
+                                start: currentSubtitle.start,
+                                end: currentSubtitle.end,
+                                text: currentSubtitle.text
+                            });
+                        }
+                        currentSubtitle = {};
+                    } else if (line.includes('-->')) {
+                        const timeMatch = line.match(/(\d{2}:\d{2}:\d{2},\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2},\d{3})/);
+                        if (timeMatch) {
+                            currentSubtitle.start = timeMatch[1];
+                            currentSubtitle.end = timeMatch[2];
+                        }
+                    } else if (!currentSubtitle.start && !currentSubtitle.end) {
+                        currentSubtitle.id = line;
+                    } else {
+                        currentSubtitle.text = currentSubtitle.text ? currentSubtitle.text + ' ' + line : line;
+                    }
+                }
+                
+                // Add last subtitle if exists
+                if (currentSubtitle.text && currentSubtitle.start && currentSubtitle.end) {
+                    subtitles.push(currentSubtitle);
+                }
+                
+                subtitleData = subtitles;
+                $('#subtitleCount').text(subtitles.length);
+                
+                // Show language selection
+                $('#languageSection').show();
+                
+                // Auto-select popular languages
+                $('#selectPopularLang').click();
+            };
+            
+            reader.readAsText(file);
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        function resetUpload() {
+            uploadedFile = null;
+            subtitleData = [];
+            selectedLanguages.clear();
+            translatedFiles = [];
+            $('#fileInput').val('');
+            $('#fileInfo').hide();
+            $('#languageSection').hide();
+            $('#actionSection').hide();
+            $('#progressSection').hide();
+            $('#successSection').hide();
+            $('#statsSection').hide();
+            $('.language-item').removeClass('selected');
+            updateSelectedCount();
+        }
+        
+        function startTranslation() {
+            $('#progressSection').show();
+            $('#actionSection').hide();
+            $('#loader').show();
+            
+            // Generate unique folder
+            currentFolder = 'translate_' + Date.now();
+            translatedFiles = [];
+            
+            const languageArray = Array.from(selectedLanguages);
+            let currentIndex = 0;
+            
+            function translateNext() {
+                if (currentIndex >= languageArray.length) {
+                    // Translation complete
+                    setTimeout(() => {
+                        completeTranslation();
+                    }, 2000);
+                    return;
+                }
+                
+                const langCode = languageArray[currentIndex];
+                const langName = languages.find(l => l.code === langCode).name;
+                
+                $('#currentLanguage').text(`Translating to ${langName}...`);
+                const progress = ((currentIndex + 1) / languageArray.length) * 100;
+                $('#progressBar').css('width', progress + '%').text(Math.round(progress) + '%');
+                
+                // Create translation table
+                createTranslationTable(langCode, langName, function() {
+                    currentIndex++;
+                    setTimeout(translateNext, 1000); // Delay between translations
+                });
+            }
+            
+            translateNext();
+        }
+        
+        function createTranslationTable(langCode, langName, callback) {
+            const tableId = 'translate_' + langCode;
+            const tableHtml = `
+                <table id="${tableId}" class="table table-bordered" cid="${uploadedFile.name}_${langCode}" style="margin-bottom: 20px;">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Start</th>
+                            <th>End</th>
+                            <th>Original</th>
+                            <th>Translated</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${subtitleData.map(sub => `
+                            <tr>
+                                <td>${sub.id}</td>
+                                <td>${sub.start}</td>
+                                <td>${sub.end}</td>
+                                <td class="notranslate">${sub.text}</td>
+                                <td class="translated-text">${sub.text}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+            
+            // Create hidden div for translation
+            const hiddenDiv = $('<div>').html(tableHtml).css({
+                position: 'absolute',
+                left: '-9999px',
+                top: '-9999px'
+            });
+            
+            $('body').append(hiddenDiv);
+            
+            // Wait for Google Translate to process, then generate file
+            setTimeout(() => {
+                generateSubtitleFile(tableId, langCode, langName, callback);
+            }, 3000);
+        }
+        
+        function generateSubtitleFile(tableId, langCode, langName, callback) {
+            const table = $('#' + tableId);
+            const translatedData = [];
+            
+            table.find('tbody tr').each(function() {
+                const row = $(this);
+                const translatedText = row.find('.translated-text').text().trim();
+                
+                translatedData.push({
+                    id: row.find('td').eq(0).text(),
+                    start: row.find('td').eq(1).text(),
+                    end: row.find('td').eq(2).text(),
+                    text: translatedText
+                });
+            });
+            
+            // Send to PHP to generate subtitle file
+            $.ajax({
+                url: 'genmulti.php',
+                type: 'POST',
+                data: {
+                    data: JSON.stringify(translatedData),
+                    file: uploadedFile.name.replace(/\.[^/.]+$/, '') + '_' + langCode + '.srt',
+                    folder: currentFolder
+                },
+                success: function(response) {
+                    if (response && response.trim()) {
+                        translatedFiles.push(response.trim());
+                    }
+                    
+                    // Remove hidden table
+                    $('#' + tableId).closest('div').remove();
+                    
+                    callback();
+                },
+                error: function() {
+                    // Remove hidden table
+                    $('#' + tableId).closest('div').remove();
+                    
+                    callback();
+                }
+            });
+        }
+        
+        function completeTranslation() {
+            $('#loader').hide();
+            $('#progressSection').hide();
+            $('#successSection').show();
+            $('#statsSection').show();
+            
+            $('#completedCount').text(translatedFiles.length);
+            $('#totalSubtitles').text(subtitleData.length);
+            $('#translatedLangs').text(selectedLanguages.size);
+            $('#totalFiles').text(translatedFiles.length);
+            
+            // Animate success section
+            $('#successSection').fadeIn();
+        }
+        
+        function downloadTranslations() {
+            if (translatedFiles.length === 0) {
+                alert('No translated files available for download.');
+                return;
+            }
+            
+            $('#downloadFolder').val(currentFolder);
+            $('#downloadData').val(JSON.stringify(translatedFiles));
+            $('#downloadForm').submit();
+        }
+    </script>
+</body>
+</html>
